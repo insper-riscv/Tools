@@ -18,7 +18,7 @@ from riscv_tools.cli.discovery import CTest, discover_tests
 from riscv_tools.cli.project import generate_c_golden, write_sim_hex
 from riscv_tools.cli.test_names import split_test_name_groups
 from riscv_tools.cli.toolchain import build_setup
-from riscv_tools.config_schema import raw_section, view
+from riscv_tools.config_schema import isa_of, toolchain_of, view
 from riscv_tools.config_views import (
     BuildDir,
     IncludeDir,
@@ -150,8 +150,8 @@ def _compile_asm(cfg: dict[str, Any], root: Path, sources: list[Path]) -> None:
             asm = compiler_mod.cxx_to_asm(build_setup(cfg, root), src, out)
         else:
             asm = c_to_asm_mod.c_to_asm(
-                raw_section(cfg, "toolchain"),
-                raw_section(cfg, "isa"),
+                toolchain_of(cfg),
+                isa_of(cfg),
                 src,
                 out,
                 root / view(cfg, "paths", IncludeDir).include_dir,

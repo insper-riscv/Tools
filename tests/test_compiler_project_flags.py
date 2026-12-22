@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from support import ISA
+from support import ISA, ISA_SECTION, tc
 
 from riscv_tools.cli.toolchain import build_setup, include_dirs
 from riscv_tools.compiler import (
@@ -40,8 +40,8 @@ def _record(monkeypatch: pytest.MonkeyPatch) -> Calls:
 
 def _setup(tmp_path: Path, toolchain: dict[str, Any]) -> BuildSetup:
     return BuildSetup(
-        toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc", **toolchain},
-        isa_cfg=ISA,
+        toolchain=tc({"gcc": "riscv32-unknown-elf-gcc", **toolchain}),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path / "include",
         include_dirs=[tmp_path / "kernel", tmp_path / "port"],
@@ -57,19 +57,19 @@ def _source(tmp_path: Path, name: str) -> Path:
 
 def test_cflags_default_to_none() -> None:
     """Sem `cflags`, um fonte não recebe nenhuma flag extra."""
-    assert not c_flags({})
+    assert not c_flags(tc({}))
 
 
 def test_cflags_are_read_as_given() -> None:
     """As flags saem na ordem em que foram escritas."""
     cfg = {"cflags": ["-DCONFIG_X=1", "-Wno-unused-parameter"]}
-    assert c_flags(cfg) == ["-DCONFIG_X=1", "-Wno-unused-parameter"]
+    assert c_flags(tc(cfg)) == ["-DCONFIG_X=1", "-Wno-unused-parameter"]
 
 
 def test_cflags_must_be_a_list_of_strings() -> None:
     """Uma string solta seria lida letra a letra, e é recusada."""
     with pytest.raises(ValueError, match=r"toolchain\.cflags"):
-        c_flags({"cflags": "-DX=1"})
+        c_flags(tc({"cflags": "-DX=1"}))
 
 
 def test_include_dirs_default_to_none(tmp_path: Path) -> None:
@@ -135,8 +135,8 @@ def test_a_project_without_the_keys_builds_the_same_line(
     """Sem nenhuma das chaves, o gcc só recebe as flags antigas."""
     calls = _record(monkeypatch)
     setup = BuildSetup(
-        toolchain_cfg={"gcc": "riscv32-unknown-elf-gcc"},
-        isa_cfg=ISA,
+        toolchain=tc({"gcc": "riscv32-unknown-elf-gcc"}),
+        isa=ISA_SECTION,
         default_timeout_seconds=5.0,
         include_dir=tmp_path / "include",
     )

@@ -9,8 +9,9 @@
 import functools
 import os
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
+from riscv_tools.config_schema import ToolchainConfig
 from riscv_tools.multilib.toolchain import in_folder
 from riscv_tools.process import NO_LIMIT, allow_only, run_tool
 
@@ -83,12 +84,12 @@ def is_cxx_source(path: Path) -> bool:
     return path.suffix in CXX_SUFFIXES
 
 
-def cxx_enabled(toolchain_cfg: dict[str, Any]) -> bool:
+def cxx_enabled(toolchain: ToolchainConfig) -> bool:
     """Lê `toolchain.cxx` e confere se combina com o resto da seção.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto.
 
     Returns
@@ -102,12 +103,10 @@ def cxx_enabled(toolchain_cfg: dict[str, Any]) -> bool:
         `cxx` não é um booleano, ou é verdadeiro sem a picolibc (`libc:
         picolibc`, ou um arquivo `specs`, que a inclui).
     """
-    cxx = toolchain_cfg.get("cxx", False)
+    cxx = cast("object", toolchain.cxx)
     if not isinstance(cxx, bool):
         raise ValueError(f"toolchain.cxx must be true or false, got {cxx!r}")
-    if cxx and not (
-        toolchain_cfg.get("specs") or toolchain_cfg.get("libc") == "picolibc"
-    ):
+    if cxx and not (toolchain.specs or toolchain.libc == "picolibc"):
         raise ValueError(
             "toolchain.cxx needs toolchain.libc: picolibc "
             "(or a toolchain.specs file)"
@@ -115,12 +114,12 @@ def cxx_enabled(toolchain_cfg: dict[str, Any]) -> bool:
     return cxx
 
 
-def cxx_options(toolchain_cfg: dict[str, Any]) -> list[str]:
+def cxx_options(toolchain: ToolchainConfig) -> list[str]:
     """Lê `toolchain.cxx_options`, as flags extras das fontes C++.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto.
 
     Returns
@@ -135,7 +134,7 @@ def cxx_options(toolchain_cfg: dict[str, Any]) -> list[str]:
     ValueError
         `cxx_options` não é uma lista de strings.
     """
-    options = cast("object", toolchain_cfg.get("cxx_options") or [])
+    options = cast("object", toolchain.cxx_options or [])
     if not isinstance(options, list) or not all(
         isinstance(option, str) for option in cast("list[object]", options)
     ):
@@ -143,12 +142,12 @@ def cxx_options(toolchain_cfg: dict[str, Any]) -> list[str]:
     return list(cast("list[str]", options))
 
 
-def gxx_for(toolchain_cfg: dict[str, Any]) -> str:
+def gxx_for(toolchain: ToolchainConfig) -> str:
     """Dá o nome do driver `g++` da toolchain.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; `gxx` o nomeia
         diretamente, senão é o `gcc` com o final `gcc` trocado por
         `g++`.
@@ -163,10 +162,10 @@ def gxx_for(toolchain_cfg: dict[str, Any]) -> str:
     ValueError
         Não há `gxx` e `gcc` não termina em `gcc`.
     """
-    named = toolchain_cfg.get("gxx")
+    named = toolchain.gxx
     if named:
         return str(named)
-    gcc = str(toolchain_cfg["gcc"])
+    gcc = str(toolchain.gcc)
     if not gcc.endswith("gcc"):
         raise ValueError(
             f"cannot derive the g++ of {gcc!r}: set toolchain.gxx"
@@ -267,13 +266,13 @@ def library_is_of_variant(found: str, multidir: str) -> bool:
 
 
 def require_libstdcxx(
-    toolchain_cfg: dict[str, Any], march: str, abi: str
+    toolchain: ToolchainConfig, march: str, abi: str
 ) -> None:
     """Falha com clareza quando falta a `libstdc++` de uma variante.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto; precisa de
         `gcc`.
     march : str
@@ -289,7 +288,7 @@ def require_libstdcxx(
         (senão uma fonte C++ pararia em `cannot find -lstdc++`, ou na
         falta de `bits/c++config.h`).
     """
-    gcc = str(toolchain_cfg["gcc"])
+    gcc = str(toolchain.gcc)
     found = _driver_answer(gcc, march, abi, f"-print-file-name={LIBSTDCXX}")
     multidir = _driver_answer(gcc, march, abi, "-print-multi-directory")
     if not library_is_of_variant(found, multidir):

@@ -4,7 +4,14 @@ from pathlib import Path
 from typing import Any, cast
 
 from riscv_tools.compiler import BuildSetup, LinkSetup
-from riscv_tools.config_schema import Compilers, raw_section, view
+from riscv_tools.config_schema import (
+    Compilers,
+    ToolchainConfig,
+    isa_of,
+    raw_section,
+    toolchain_of,
+    view,
+)
 from riscv_tools.config_views import (
     IncludeDir,
     SpikeMemory,
@@ -98,7 +105,7 @@ def spike_target(
     )
 
 
-def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
+def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> ToolchainConfig:
     """Retorna a seção `toolchain:` com o `specs` resolvido.
 
     O specs e o cache de bibliotecas são resolvidos contra a raiz do
@@ -114,27 +121,31 @@ def _toolchain_cfg(cfg: dict[str, Any], root: Path) -> dict[str, Any]:
 
     Returns
     -------
-    dict of {str: Any}
-        Uma cópia de `cfg["toolchain"]` cujo `specs` (quando definido) é
-        um caminho absoluto, para o gcc o achar de qualquer diretório.
+    ToolchainConfig
+        A seção `toolchain` cujo `specs` (quando definido) é um caminho
+        absoluto, para o gcc o achar de qualquer diretório.
     """
-    toolchain = dict(raw_section(cfg, "toolchain"))
-    if toolchain.get("specs"):
-        toolchain["specs"] = str((root / toolchain["specs"]).resolve())
-    cache = toolchain.get("libs_cache")
+    toolchain = toolchain_of(cfg)
+    if toolchain.specs:
+        toolchain = toolchain.replace(
+            specs=str((root / toolchain.specs).resolve())
+        )
+    cache = toolchain.libs_cache
     if cache is None:
-        builder = str(toolchain.get("libs_build") or BUILDER)
-        gcc = str(toolchain.get("gcc") or "riscv32-unknown-elf-gcc")
-        found = generator_available(builder, gcc)
+        builder = str(toolchain.libs_build or BUILDER)
+        found = generator_available(builder, toolchain.gcc)
         cache = str(DEFAULT_CACHE) if found else None
-    toolchain["libs_cache"] = str((root / cache).resolve()) if cache else None
+    toolchain = toolchain.replace(
+        libs_cache=str((root / cache).resolve()) if cache else None
+    )
     folders = [
         root / view(cfg, "paths", IncludeDir).include_dir,
         *include_dirs(cfg, root),
     ]
     found = pthread_include(toolchain, folders)
-    toolchain["pthread_include"] = None if found is None else str(found)
-    return toolchain
+    return toolchain.replace(
+        pthread_include=None if found is None else str(found)
+    )
 
 
 def optional_path(cfg: dict[str, Any], root: Path, key: str) -> Path | None:
@@ -237,8 +248,8 @@ def build_setup(cfg: dict[str, Any], root: Path) -> BuildSetup:
         script e as fontes de plataforma do projeto.
     """
     return BuildSetup(
-        toolchain_cfg=_toolchain_cfg(cfg, root),
-        isa_cfg=raw_section(cfg, "isa"),
+        toolchain=_toolchain_cfg(cfg, root),
+        isa=isa_of(cfg),
         default_timeout_seconds=cfg["quartus"]["default_timeout_seconds"],
         include_dir=root / view(cfg, "paths", IncludeDir).include_dir,
         include_dirs=include_dirs(cfg, root),

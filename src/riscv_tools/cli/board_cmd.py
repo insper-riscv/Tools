@@ -22,8 +22,13 @@ from riscv_tools import (
 from riscv_tools import display as display_mod
 from riscv_tools.cli.common import jtag_link, project_root
 from riscv_tools.cli.sdram_window_args import windows_of
-from riscv_tools.config_schema import IsaSection, raw_section, view
+from riscv_tools.config_schema import (
+    isa_of,
+    toolchain_of,
+    view,
+)
 from riscv_tools.config_views import (
+    BootPaths,
     BootSource,
     BootWords,
     BuildDir,
@@ -249,11 +254,11 @@ def _boot_init(
         return None
     build_dir = root / view(cfg, "paths", BuildDir).build_dir / "boot_memory"
     boot_memory.build_boot_memory(
-        raw_section(cfg, "toolchain"),
-        raw_section(cfg, "paths"),
+        toolchain_of(cfg),
+        view(cfg, "paths", BootPaths),
         root,
         build_dir,
-        boot_memory.BootMemoryOptions(base=view(cfg, "isa", IsaSection).base),
+        boot_memory.BootMemoryOptions(base=isa_of(cfg).base),
     )
     path = build_dir / "boot_memory.mif"
     bin_to_image.bin_to_mif(

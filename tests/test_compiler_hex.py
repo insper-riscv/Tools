@@ -5,6 +5,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from support import tc
 
 from riscv_tools.compiler import elf_to_verilog_hex
 
@@ -28,7 +29,7 @@ def test_elf_to_verilog_hex_keeps_the_real_word_address(
     hex_path = tmp_path / "f.hex"
 
     elf_to_verilog_hex(
-        {"objcopy": "riscv32-unknown-elf-objcopy"}, elf, hex_path
+        tc({"objcopy": "riscv32-unknown-elf-objcopy"}), elf, hex_path
     )
 
     assert hex_path.read_text().split("\n") == (

@@ -7,15 +7,15 @@ assembly e é copiada sem alteração.
 """
 
 from pathlib import Path
-from typing import Any
 
 from riscv_tools.compiler.build import optimize_flags, run_gcc
 from riscv_tools.compiler.headers import EXT_RE, canonical_march
+from riscv_tools.config_schema import IsaSection, ToolchainConfig
 
 
 def c_to_asm(
-    toolchain_cfg: dict[str, Any],
-    isa_cfg: dict[str, Any],
+    toolchain: ToolchainConfig,
+    isa: IsaSection,
     c_file: Path,
     asm_path: Path,
     include_dir: Path,
@@ -26,11 +26,11 @@ def c_to_asm(
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto: precisa de
         `gcc` (nome do binário ou caminho completo). Não é usada se
         c_file já for assembly.
-    isa_cfg : dict of {str: Any}
+    isa : IsaSection
         A seção `isa:` da configuração do projeto, usada para converter
         o cabeçalho `// RV32_EXT:` de c_file numa string `-march=`. Não
         é usada se c_file já for assembly.
@@ -56,10 +56,10 @@ def c_to_asm(
 
     ext_match = EXT_RE.search(c_file.read_text())
     ext_csv = ext_match.group(1) if ext_match else ""
-    march = canonical_march(isa_cfg, ext_csv)
+    march = canonical_march(isa, ext_csv)
 
     run_gcc(
-        toolchain_cfg,
+        toolchain,
         [
             *optimize_flags(march),
             "-ffreestanding",

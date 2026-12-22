@@ -20,8 +20,12 @@ from riscv_tools.cli.common import (
 )
 from riscv_tools.cli.spike_cmd import print_run_summary
 from riscv_tools.cli.test_names import split_test_name_groups
-from riscv_tools.config_schema import IsaSection, raw_section, view
-from riscv_tools.config_views import BootSource, BootWords, BuildDir
+from riscv_tools.config_schema import (
+    isa_of,
+    toolchain_of,
+    view,
+)
+from riscv_tools.config_views import BootPaths, BootSource, BootWords, BuildDir
 from riscv_tools.orchestrator.context import RunContext, SuiteOptions
 
 
@@ -332,13 +336,13 @@ def cmd_sim(args: argparse.Namespace) -> None:
     if view(cfg, "paths", BootSource).boot_memory:
         boot_memory_dir = build_dir / "boot_memory"
         boot_memory_hex_path = boot_memory.build_boot_memory(
-            raw_section(cfg, "toolchain"),
-            raw_section(cfg, "paths"),
+            toolchain_of(cfg),
+            view(cfg, "paths", BootPaths),
             root,
             boot_memory_dir,
             boot_memory.BootMemoryOptions(
                 hex_format=cfg["sim"]["hex_format"],
-                base=view(cfg, "isa", IsaSection).base,
+                base=isa_of(cfg).base,
             ),
         )
         if use_mif:

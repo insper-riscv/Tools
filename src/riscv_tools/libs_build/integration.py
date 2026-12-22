@@ -2,8 +2,8 @@
 
 import functools
 from pathlib import Path
-from typing import Any
 
+from riscv_tools.config_schema import ToolchainConfig
 from riscv_tools.libs_build.cache import Cache
 from riscv_tools.libs_build.generate import BUILDER, run_builder
 from riscv_tools.libs_build.image import toolchain_prefix
@@ -49,13 +49,13 @@ def _libraries(
 
 
 def library_flags(
-    toolchain_cfg: dict[str, Any], march: str, abi: str, cxx: bool
+    toolchain: ToolchainConfig, march: str, abi: str, cxx: bool
 ) -> list[str]:
     """Dá as opções das bibliotecas geradas de que um teste precisa.
 
     Parameters
     ----------
-    toolchain_cfg : dict of {str: Any}
+    toolchain : ToolchainConfig
         A seção `toolchain:` da configuração do projeto. Nela,
         `libs_cache` é a pasta do cache (absoluta), `libs_build` nomeia
         o gerador e `pthread_include` é a pasta de um projeto C++ com
@@ -75,14 +75,14 @@ def library_flags(
         cabeçalhos (com threads POSIX, também
         `-D_GLIBCXX_GTHREAD_USE_WEAK=0`).
     """
-    cache = toolchain_cfg.get("libs_cache")
+    cache = toolchain.libs_cache
     if not cache:
         return []
-    builder = str(toolchain_cfg.get("libs_build") or BUILDER)
-    include = toolchain_cfg.get("pthread_include") if cxx else None
+    builder = str(toolchain.libs_build or BUILDER)
+    include = toolchain.pthread_include if cxx else None
     pthread = Path(str(include)) if include else None
     found = _libraries(
-        str(toolchain_cfg["gcc"]),
+        str(toolchain.gcc),
         Request(march, abi, pthread, builder),
         str(cache),
         builder,

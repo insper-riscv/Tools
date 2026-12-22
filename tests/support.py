@@ -14,6 +14,7 @@ import pytest
 import yaml
 
 from riscv_tools import cli, run_overrides
+from riscv_tools.config_schema import IsaSection, ToolchainConfig
 from riscv_tools.core_map.core_profile import legacy_to_core
 from riscv_tools.extensions.sync import edits_of
 from riscv_tools.htif import write_header
@@ -27,6 +28,13 @@ _ELFCLASS32 = 1
 _ELFDATA2LSB = 1
 _PHOFF, _PHENTSIZE, _SHENTSIZE = 52, 32, 40
 ISA = {"base": "i", "default_ext": "", "canonical_order": "MAFDQLCBJTPVNH"}
+ISA_SECTION = IsaSection(base="i", canonical_order="MAFDQLCBJTPVNH")
+
+
+def tc(values: dict[str, Any]) -> ToolchainConfig:
+    """Lê um mapa de `toolchain` como a seção tipada."""
+    return ToolchainConfig.from_mapping(values)
+
 
 # As regiões e as palavras reservadas de um mapa de plataforma pequeno,
 # compartilhadas pelos testes dos arquivos gerados a partir de um mapa.

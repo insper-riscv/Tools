@@ -12,8 +12,8 @@ do projeto.
 """
 
 import re
-from typing import Any
 
+from riscv_tools.config_schema import IsaSection
 from riscv_tools.extensions import TABLE
 
 # As extensões `S*` com hardware, que um cabeçalho de teste pode citar.
@@ -31,12 +31,12 @@ TIMEOUT_RE = re.compile(
 )
 
 
-def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
+def canonical_march(isa: IsaSection, ext_csv: str) -> str:
     """Monta o `-march=` normalizado de um cabeçalho `RV32_EXT`.
 
     Parameters
     ----------
-    isa_cfg : dict of {str: Any}
+    isa : IsaSection
         A seção `isa:` da configuração do projeto: precisa de `base` (a
         letra da ISA base, sempre implícita, por exemplo "i") e
         `canonical_order` (a ordem das letras de extensão pela qual
@@ -58,13 +58,13 @@ def canonical_march(isa_cfg: dict[str, Any], ext_csv: str) -> str:
     ------
     ValueError
         ext_csv cita uma letra que não está em
-        isa_cfg["canonical_order"] ou uma extensão `S*` que o core não
+        isa.canonical_order ou uma extensão `S*` que o core não
         tem.
     """
-    base = "rv32" + isa_cfg["base"]
+    base = "rv32" + isa.base
     if not ext_csv:
         return base
-    order = isa_cfg["canonical_order"]
+    order = isa.canonical_order
     names = {e.strip().upper() for e in ext_csv.split(",") if e.strip()}
     # As extensões de várias letras começam com Z ou S e vêm depois das
     # de uma letra, cada uma precedida de "_", as Z primeiro e cada
@@ -104,7 +104,7 @@ def header_timeout_s(text: str) -> float | None:
 
 
 def parse_header(
-    isa_cfg: dict[str, Any], default_timeout_seconds: float, text: str
+    isa: IsaSection, default_timeout_seconds: float, text: str
 ) -> tuple[str, str, float]:
     """Resolve os cabeçalhos de um teste em valores de build e run.
 
@@ -113,7 +113,7 @@ def parse_header(
 
     Parameters
     ----------
-    isa_cfg : dict of {str: Any}
+    isa : IsaSection
         A seção `isa:` da configuração do projeto: repassada direto a
         canonical_march.
     default_timeout_seconds : float
@@ -141,5 +141,5 @@ def parse_header(
     timeout_s = (
         float(default_timeout_seconds) if own_timeout is None else own_timeout
     )
-    march = canonical_march(isa_cfg, ext_csv)
+    march = canonical_march(isa, ext_csv)
     return march, kind, timeout_s
