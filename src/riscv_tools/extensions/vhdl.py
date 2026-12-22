@@ -95,11 +95,12 @@ _LEVELS = ("ss", "sv", "sh", "sm", "sd")
 
 
 def _isa_order(extension: Extension) -> tuple[int, int, int, str]:
-    """Ordena as extensões nomeadas como a seção de nomenclatura da especificação.
+    """Ordena as extensões nomeadas como a especificação.
 
-    As `Z` vêm primeiro, por categoria (a letra depois do `Z`, na ordem
-    `IMAFDQLCBKJTPVH`) e depois em ordem alfabética; as `S` vêm depois, por
-    nível de privilégio (supervisor, hipervisor, máquina e depuração).
+    As `Z` vêm primeiro, por categoria (a letra depois do `Z`, na
+    ordem `IMAFDQLCBKJTPVH`) e depois em ordem alfabética; as `S` vêm
+    depois, por nível de privilégio (supervisor, hipervisor, máquina
+    e depuração).
     """
     name = extension.name.lower()
     if name.startswith("z"):

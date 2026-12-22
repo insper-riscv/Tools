@@ -1,4 +1,4 @@
-"""Testes da ordem das extensões nomeadas no isa_string, como a seção de nomenclatura da especificação."""
+"""Testes da ordem das extensões nomeadas do isa_string."""
 
 import re
 
@@ -11,7 +11,7 @@ _NAMED = re.compile(r'add_if\(\w+, "(_[a-z0-9]+)"\);')
 
 
 def _names() -> list[str]:
-    """Os nomes `_z...` e `_s...` na ordem em que o isa_string os escreve."""
+    """Os nomes `_z...` e `_s...` na ordem do isa_string."""
     return _NAMED.findall(isa_string_lines(TABLE, constant_of))
 
 
@@ -24,8 +24,8 @@ def test_the_z_extensions_come_before_the_s_ones() -> None:
 
 
 def test_the_z_extensions_follow_the_category_order() -> None:
-    """A letra depois do `Z` segue `IMAFDQLCBKJTPVH`; dentro da categoria, ordem alfabética."""
+    """A letra depois do `Z` segue `IMAFDQLCBKJTPVH`, e depois o nome."""
     categories = "imafdqlcbkjtpvh"
     z_names = [name for name in _names() if name[1] == "z"]
     keys = [(categories.find(name[2]), name) for name in z_names]
-    check_equal(keys, sorted(keys), "Z extensions sorted by category, then name")
+    check_equal(keys, sorted(keys), "Z sorted by category, then name")
