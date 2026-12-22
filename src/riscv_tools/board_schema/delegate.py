@@ -25,29 +25,29 @@ class Delegate[Value]:
     group: str
     name: str | None = None
 
-    def __set_name__(self, owner: type, name: str) -> None:
+    def __set_name__(self, _owner: type, name: str) -> None:
         """Adota o nome a que a classe liga este atributo.
 
         Parameters
         ----------
-        owner : type
-            A classe que tem o atributo; não usado.
+        _owner : type
+            A classe que tem o atributo; o protocolo a passa e ela não
+            é usada.
         name : str
             O nome do atributo na classe.
         """
-        del owner
         if self.name is None:
             self.name = name
 
-    def __get__(self, instance: object | None, owner: type) -> Value:
+    def __get__(self, instance: object | None, _owner: type) -> Value:
         """Lê o campo do grupo.
 
         Parameters
         ----------
         instance : object or None
             O dono, None quando lido pela classe.
-        owner : type
-            A classe do dono; não usado.
+        _owner : type
+            A classe do dono; o protocolo a passa e ela não é usada.
 
         Returns
         -------
@@ -55,7 +55,6 @@ class Delegate[Value]:
             O valor do campo no grupo. Lido pela classe, o que só
             ferramentas fazem, é o próprio atributo.
         """
-        del owner
         if instance is None:
             return cast("Value", self)
         group: Any = getattr(instance, self.group)

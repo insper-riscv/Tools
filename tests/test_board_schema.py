@@ -132,6 +132,18 @@ def test_family_types_are_checked() -> None:
     )
 
 
+def test_a_clock_node_pattern_with_tcl_syntax_is_refused() -> None:
+    """O padrão do nó de relógio vai ao `.sdc`, então não leva Tcl."""
+    family: dict[str, Any] = {**FAMILY}
+    family["pll"] = {
+        **FAMILY["pll"],
+        "clock_node_pattern": "a} ; exec id ; set x {",
+    }
+    with pytest.raises(SchemaError) as caught:
+        parse_family(family)
+    check_in("family.pll.clock_node_pattern", caught.value.problems[0])
+
+
 def test_a_board_must_name_exactly_one_fpga() -> None:
     """Uma cadeia sem a marca de FPGA é recusada."""
     board = fresh_board()

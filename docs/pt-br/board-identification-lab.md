@@ -4,7 +4,7 @@
 
 ## 1. Referência
 
-Este documento registra a observação, em hardware, dos nove casos de ambiguidade da seção 6 de [`board`](modules/board.md), com os subcomandos `riscv-tools board scan`, `select`, `lock` e `doctor`. Os comandos só leem: nenhuma placa foi programada, e nenhum cabo foi tocado.
+Este documento registra a observação, em hardware, dos casos de ambiguidade da seção 6 de [`board`](modules/board.md), com os subcomandos `riscv-tools board scan`, `select`, `lock` e `doctor`. Os comandos só leem: nenhuma placa foi programada, e nenhum cabo foi tocado.
 
 ## 2. Hardware e método
 

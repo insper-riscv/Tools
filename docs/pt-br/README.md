@@ -8,6 +8,10 @@
 | :--- | :--- |
 | [Referência de comandos](commands.md) | Cada comando, agrupado por tarefa. |
 | [Referência de configuração](configuration.md) | As chaves do `config.yaml`. |
+| [Opções por comando](command-options.md) | Cada opção de cada comando, gerada do leitor de argumentos. |
+| [Instalação](installation.md) | Instalar a partir do pacote publicado ou do código. |
+| [Arquitetura](architecture.md) | Entradas, fluxo de dados e camadas do pacote. |
+| [Solução de problemas](troubleshooting.md) | Erros comuns do `./rt`, do `project doctor` e da placa. |
 | [Criando um teste em C](creating-a-c-test.md) | Como escrever um teste em C. |
 | [Criando um teste em assembly](creating-an-asm-test.md) | Como escrever um teste em assembly. |
 | [Gerando um golden pelo Spike](generating-a-golden.md) | Como obter o resultado esperado de um teste. |
@@ -15,6 +19,7 @@
 | [Protocolo HTIF](htif-protocol.md) | Como o programa informa o resultado ao computador. |
 | [Identificação da placa no laboratório](board-identification-lab.md) | Casos de ambiguidade entre placas observados em hardware. |
 | [Desenvolvimento](development.md) | Testes e organização do pacote. |
+| [Publicação de uma versão](release.md) | O que o release faz e o que o pull request de uma versão atualiza. |
 | [Adicionar uma placa](https://github.com/insper-riscv/Insper-RISC-V/blob/main/docs/pt-br/guide/adicionar-placa.md) | Guia do repositório Insper-RISC-V para uma placa nova. |
 
 ## 2. Módulos de linha de comando e compilação
@@ -26,6 +31,7 @@
 | [`proc`](modules/proc.md) | Roda um programa mostrando e guardando a saída. |
 | [`settings`](modules/settings.md) | Monta a configuração com os padrões dos módulos. |
 | [`config_files`](modules/config_files.md) | Lê os arquivos de configuração e o `extends:`. |
+| [`config_section`](modules/config_section.md) | Nomeia a chave ausente da configuração. |
 | [`catalog_location`](modules/catalog_location.md) | Acha o catálogo de placas. |
 | [`repo_walk`](modules/repo_walk.md) | Percorre os arquivos que são do repositório. |
 | [`rtl_names`](modules/rtl_names.md) | Lê os generics das entidades VHDL do projeto. |

@@ -18,8 +18,12 @@ execuções passa por `Tool`, que dá estas garantias.
   um que comece com `-` é recusado, ou é posto depois de um `--` quando
   `dashdash` está ligado.
 - O timeout tem de ser informado (`NO_LIMIT` diz isso de propósito).
-- O ambiente é o do processo menos o que parece um segredo, e `env=` o
-  substitui por inteiro.
+- O programa resolvido fica numa pasta confiável (as do sistema, a do
+  Python em uso, as do `PATH` e as de `RISCV_TOOLS_TRUSTED_DIRS`); um
+  caminho absoluto fora delas é recusado mesmo com o nome permitido.
+- O ambiente é só o que os programas da toolchain precisam (lista de
+  permissão), sem o que parece um segredo, e `env=` o substitui por
+  inteiro.
 """
 
 import fnmatch
@@ -27,6 +31,7 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,7 +90,76 @@ KNOWN_TOOLS: tuple[str, ...] = (
     "size",
     "riscv*-*",
 )
-_SENSITIVE = ("*TOKEN*", "*SECRET*", "*PASSWORD*", "*KEY*", "GH_*", "SSH_*")
+TRUSTED_DIRS_VAR = "RISCV_TOOLS_TRUSTED_DIRS"
+_SYSTEM_DIRS = ("/usr", "/bin", "/sbin", "/opt", "/snap")
+_SENSITIVE = (
+    "*TOKEN*",
+    "*SECRET*",
+    "*PASSWORD*",
+    "*PASSWD*",
+    "*KEY*",
+    "*CREDENTIAL*",
+    "*AUTH*",
+    "NETRC",
+    "GH_*",
+    "SSH_*",
+)
+# O que os filhos precisam: a sessão, o idioma, o terminal, o display
+# (Quartus), o Docker (sem DOCKER_AUTH_CONFIG, que `_SENSITIVE` barra),
+# as toolchains (Quartus, RISC-V, Rust, uv, GHDL) e o proxy.
+_ALLOWED_ENV = (
+    "PATH",
+    "HOME",
+    "USER",
+    "LOGNAME",
+    "SHELL",
+    "PWD",
+    "TERM",
+    "COLORTERM",
+    "NO_COLOR",
+    "FORCE_COLOR",
+    "COLUMNS",
+    "LINES",
+    "CI",
+    "TZ",
+    "LANG",
+    "LANGUAGE",
+    "LC_*",
+    "TMPDIR",
+    "TEMP",
+    "TMP",
+    "DISPLAY",
+    "XAUTHORITY",
+    "WAYLAND_DISPLAY",
+    "XDG_*",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "LD_LIBRARY_PATH",
+    "LM_LICENSE_FILE",
+    "DOCKER_HOST",
+    "DOCKER_CONTEXT",
+    "DOCKER_CONFIG",
+    "DOCKER_BUILDKIT",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "SSL_CERT_*",
+    "REQUESTS_CA_BUNDLE",
+    "QUARTUS_*",
+    "ALTERA*",
+    "RISCV_*",
+    "GHDL*",
+    "SPIKE*",
+    "LIBS_*",
+    "CARGO_HOME",
+    "RUSTUP_HOME",
+    "RUSTUP_TOOLCHAIN",
+    "UV_*",
+    "VIRTUAL_ENV",
+    "PYTHON*",
+    "CC",
+    "CXX",
+    "GIT_TERMINAL_PROMPT",
+)
 
 
 class ToolRefusedError(ValueError):
@@ -113,10 +187,29 @@ class External:
     dashdash: bool = False
 
 
+def _matches(name: str, patterns: Iterable[str]) -> bool:
+    """Diz se o nome de uma variável casa com algum padrão.
+
+    Parameters
+    ----------
+    name : str
+        O nome da variável.
+    patterns : iterable of str
+        Os padrões `fnmatch`, em maiúsculas ou minúsculas.
+
+    Returns
+    -------
+    bool
+        True quando algum padrão casa, sem diferenciar maiúsculas.
+    """
+    upper = name.upper()
+    return any(fnmatch.fnmatch(upper, p.upper()) for p in patterns)
+
+
 def clean_environment(
     base: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
-    """Devolve um ambiente sem as variáveis que parecem segredos.
+    """Devolve o ambiente que os programas da toolchain precisam.
 
     Parameters
     ----------
@@ -126,14 +219,61 @@ def clean_environment(
     Returns
     -------
     dict of str to str
-        As variáveis cujo nome não casa com nenhum padrão de segredo.
+        As variáveis cujo nome está na lista de permissão e não casa
+        com nenhum padrão de segredo.
     """
     source = os.environ if base is None else base
     return {
         name: value
         for name, value in source.items()
-        if not any(fnmatch.fnmatch(name.upper(), p) for p in _SENSITIVE)
+        if _matches(name, _ALLOWED_ENV) and not _matches(name, _SENSITIVE)
     }
+
+
+def trusted_directories() -> tuple[str, ...]:
+    """Lista as pastas onde um programa pode ficar.
+
+    Returns
+    -------
+    tuple of str
+        As pastas do sistema, as do Python em uso, as de `~/.local/bin`
+        e `~/.cargo/bin`, as entradas absolutas do `PATH` e as de
+        `RISCV_TOOLS_TRUSTED_DIRS`.
+    """
+    home = Path.home()
+    found = [
+        *_SYSTEM_DIRS,
+        sys.prefix,
+        sys.base_prefix,
+        str(home / ".local" / "bin"),
+        str(home / ".cargo" / "bin"),
+    ]
+    for var in (
+        os.environ.get("PATH", ""),
+        os.environ.get(TRUSTED_DIRS_VAR, ""),
+    ):
+        found += [p for p in var.split(os.pathsep) if p.startswith("/")]
+    return tuple(os.path.normpath(p) for p in found)
+
+
+def _is_trusted(program: str) -> bool:
+    """Diz se o programa fica numa pasta confiável.
+
+    Parameters
+    ----------
+    program : str
+        O caminho resolvido.
+
+    Returns
+    -------
+    bool
+        True quando é absoluto e está sob uma pasta de
+        `trusted_directories`.
+    """
+    if not program.startswith("/"):
+        return False
+    path = Path(os.path.normpath(program))
+    return any(path.is_relative_to(root) for root in trusted_directories())
 
 
 def _text(item: object, allow_empty: bool) -> str:
@@ -189,7 +329,8 @@ class Tool:
     Parameters
     ----------
     name : str or Path
-        O nome do programa, ou o caminho absoluto dele.
+        O nome do programa, ou o caminho absoluto dele, numa pasta de
+        `trusted_directories`.
     allowed : iterable of str, optional
         Os padrões de nome que o chamador permite (`fnmatch`); por
         padrão, `KNOWN_TOOLS`.
@@ -245,6 +386,8 @@ class Tool:
         found = shutil.which(name)
         if found is None:
             raise ToolRefusedError(f"{name} was not found")
+        if not _is_trusted(found):
+            raise ToolRefusedError(f"{found} is not in a trusted directory")
         return found
 
     def _argv(

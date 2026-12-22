@@ -616,11 +616,15 @@ rules:
 
 # Os perfis RISC-V que uma plataforma pode declarar (`core.riscv_profile`):
 # a largura, a base e as extensões que cada um obriga.
+# O RVI20U32 é o do RISC-V_Profiles, seção 4.1.2: nenhuma extensão obrigatória
+# além da base RV32I (M, A, F, D, C e Zifencei são opcionais, seção 4.1.3).
+# Os MC100-32 e MC200-32 não são perfis ratificados: são os perfis do projeto
+# (Roadmap, Fase 1), e cada um lista por inteiro o que obriga.
 riscv_profiles:
   - name: RVI20U32
     xlen: 32
     base: I
-    requires: [M, Zca, Zicsr, Zicntr, Zihpm, Zifencei, Zicclsm, Ztso]
+    requires: []
   - name: MC100-32
     xlen: 32
     base: I

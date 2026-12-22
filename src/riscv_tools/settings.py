@@ -13,6 +13,7 @@ from riscv_tools.c_to_asm.__config__ import DEFAULTS as _C_TO_ASM_DEFAULTS
 from riscv_tools.certify.__config__ import DEFAULTS as _CERTIFY_DEFAULTS
 from riscv_tools.compiler.__config__ import DEFAULTS as _COMPILER_DEFAULTS
 from riscv_tools.config_files import deep_merge, read_project_config
+from riscv_tools.config_section import as_section
 from riscv_tools.golden_generator.__config__ import (
     DEFAULTS as _GOLDEN_GENERATOR_DEFAULTS,
 )
@@ -62,11 +63,14 @@ def load_config(project_config_path: Path) -> dict[str, Any]:
         O dict de configuração totalmente mesclado, no mesmo formato
         aninhado que as funções de cada módulo esperam como `cfg`
         (chaves de topo como "toolchain", "isa", "paths", "quartus",
-        "memory", "emulator").
+        "memory", "emulator"). Cada seção nomeia a chave que falta num
+        `cfg["seção"]["chave"]`, com um erro que a linha de comando
+        relata sem traceback.
     """
     cfg: dict[str, Any] = {}
 
     for defaults in _MODULE_DEFAULTS:
         cfg = deep_merge(cfg, defaults)
 
-    return deep_merge(cfg, read_project_config(Path(project_config_path), ()))
+    project = read_project_config(Path(project_config_path), ())
+    return as_section(deep_merge(cfg, project))

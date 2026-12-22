@@ -7,7 +7,7 @@ A linha de comando do `riscv-tools`: monta o analisador de argumentos, registra 
 | Peça | Papel |
 | :--- | :--- |
 | `parser.py` | A função `main`, as opções globais e a lista de subcomandos que rodam sem `--config`. |
-| `parser_*.py` | Uma função `add_*_commands` para cada grupo de subcomandos (tabela da seção 3), que os registra com `add_command` de `parser_util.py`. |
+| `parser_*.py` | Uma função para cada grupo de subcomandos (tabela da seção 3), que os registra no leitor de argumentos. |
 | `*_cmd.py` | O tratador `cmd_*` de cada subcomando, que recebe os argumentos já lidos. |
 | `common.py`, `project.py`, `toolchain.py`, `discovery.py` | O que os tratadores compartilham, como a leitura da configuração, a toolchain e a descoberta dos testes. |
 
@@ -28,24 +28,24 @@ Uma falha do projeto, de um arquivo ou de uma ferramenta (configuração inváli
 
 ## 3. Grupos de subcomandos
 
-| Arquivo | Subcomandos |
+| Grupo | Subcomandos |
 | :--- | :--- |
-| `parser_build.py` | `compile`, `generate-header`, `generate-golden` |
-| `parser_run.py` | `run`, `spike-run`, `sim`, `certify`, `certify-board` |
-| `parser_board.py` | `write-instr`, `zero-data`, `dump-data`, `load-data`, `load-instr`, `console`, `display`, `program`, `htif` |
-| `parser_board_id.py`, `parser_board_group.py` | `board scan`, `select`, `lock`, `doctor` e `generate` |
-| `parser_tools.py` | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths`, `check-names` |
-| `parser_extensions.py` | `extensions` |
-| `parser_debug.py` | `debug`, `debug-semihosting` |
-| `parser_trace.py` | `trace` |
-| `parser_multilib.py`, `parser_build_libs.py` | `check-multilib`, `build-libs` |
-| `parser_request.py` | As opções `--march`, `--mabi`, `--platform`, `--gcc` e `--readelf` que os dois dividem |
-| `parser_catalog.py` | `check-boards` |
-| `parser_fit.py` | `calibrate`, `check-fit` |
-| `parser_ipxact.py` | `ipxact extract`, `generate`, `check` |
-| `parser_asic.py` | `asic generate`, `check` |
-| `parser_app.py` | `describe`, `base`, `platform` |
-| `parser_new_project.py`, `parser_project.py` | `new-project`, `project` |
+| Compilação | `compile`, `generate-header`, `generate-golden` |
+| Execução e certificação | `run`, `spike-run`, `sim`, `certify`, `certify-board` |
+| Uso da placa | `write-instr`, `zero-data`, `dump-data`, `load-data`, `load-instr`, `console`, `display`, `program`, `htif` |
+| Identificação da placa | `board scan`, `select`, `lock`, `doctor` e `generate` |
+| Ferramentas e verificações | `profiles`, `vhdl-sort`, `check-memory-map`, `check-boot-size`, `generate-memory-map`, `generate-config-pkg`, `check-paths`, `check-tree`, `sources`, `check-vhdl-style`, `trace-compare`, `check-guides`, `vsg-config`, `vsg-rules`, `vhdl-files`, `flash-image`, `timing-paths`, `check-names` |
+| Extensões | `extensions` |
+| Depuração | `debug`, `debug-semihosting` |
+| Trace | `trace` |
+| Bibliotecas | `check-multilib`, `build-libs` |
+| Opções comuns às bibliotecas | As opções `--march`, `--mabi`, `--platform`, `--gcc` e `--readelf` que os dois dividem |
+| Catálogo de placas | `check-boards` |
+| Ajuste na placa | `calibrate`, `check-fit` |
+| IP-XACT | `ipxact extract`, `generate`, `check` |
+| ASIC | `asic generate`, `check` |
+| Interface JSON | `describe`, `base`, `platform` |
+| Projeto | `new-project`, `project` |
 
 O `riscv-tools --help` lista todos, e o `riscv-tools <subcomando> --help` dá as opções de cada um.
 

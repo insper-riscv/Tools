@@ -1,4 +1,4 @@
-# Configuração do `riscv-tools --root . check-vhdl-style` e do `check-tree` neste repositório.
+# Configuração do `riscv-tools --root . check-names`, do `check-guides` e do `check-tree` neste repositório.
 tree:
   check_names:
     # A tabela do que é recusado e os testes dela.

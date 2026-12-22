@@ -23,7 +23,7 @@ The test's `crt0.S` writes `1` to HTIF `tohost` for a pass and `3` for a fail. S
 | `toolchain.nm`, `toolchain.objcopy` | Resolve the entry and `tohost` symbols and add `fromhost` to a temporary ELF copy when the link script doesn't define it. |
 | `memory.*` | The instruction and data regions handed to Spike's `-m`, the same ones [golden_generator](golden_generator.md) uses. |
 
-A project with `emulator.sources` (linked into the ELF with `emulator.gcc_flags`) is run through the same separate ELF the golden generator builds, needed when the image of the instruction memory alone has no entry point Spike can start from. The pair `paths.golden_linker_script` and `paths.boot_memory` is the legacy way to get that ELF.
+A project with `emulator.sources` (linked into the ELF with `emulator.gcc_flags`) is run through the same separate ELF the golden generator builds, needed when the image of the instruction memory alone has no entry point Spike can start from.
 
 ## 3. Prerequisites
 

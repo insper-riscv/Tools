@@ -12,7 +12,7 @@ uv run riscv-tools --help                     # todos os comandos
 uv run riscv-tools <comando> --help           # as opções de um comando
 ```
 
-As demais opções globais estão em [`cli`](modules/cli.md).
+As demais opções globais estão em [`cli`](modules/cli.md). Cada opção de cada comando está em [Opções por comando](command-options.md).
 
 ## 2. Criar um projeto
 

@@ -109,4 +109,11 @@ def test_a_required_extension_is_named(tmp_path: Path) -> None:
     text = profile_asserts(table, switch_of, "RV64", "RVE")
     check_in('assert ISA_PROFILE /= "TEST" or ISA_M', text)
     check_in('report "TEST exige M"', text)
-    check_in("Ztso", TABLE.riscv_profile("RVI20U32").requires)
+    check_equal(TABLE.riscv_profile("RVI20U32").requires, ())
+    check_in("Ztso", TABLE.riscv_profile("MC100-32").requires)
+
+
+def test_the_rv32i_alone_meets_rvi20u32() -> None:
+    """O RVI20U32 da especificação não obriga extensão alguma."""
+    found = TABLE.check_riscv_profile("RVI20U32", 32, "I", set())
+    check_equal(found, "RVI20U32")

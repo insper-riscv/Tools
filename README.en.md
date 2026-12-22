@@ -63,7 +63,21 @@ The tables list the most used commands of each task. The [command reference](doc
 
 ## 2. How to use it
 
-Install [uv](https://docs.astral.sh/uv/) and create a project for the DE0-CV board:
+### 2.1. Prerequisites
+
+| Item | What it is for | When it is needed |
+| :--- | :--- | :--- |
+| Linux | System where `rt`, Docker and Quartus are used | Always |
+| [uv](https://docs.astral.sh/uv/) | Installs Python 3.14 and `riscv-tools` | Always |
+| [Docker](https://docs.docker.com/engine/install/) usable by your user | Runs `./rt`, which uses the `ghcr.io/insper-riscv/dev_tools` image | To build and program a project |
+| Quartus Prime Lite, in `/opt/altera_lite` or in the folder of `QUARTUS_ROOT` | Builds the FPGA project | For `project build` and `project flash` |
+| USB-Blaster cable and a powered board | Programs the FPGA | Only for `project flash` |
+
+Commands that only read or generate files, such as `new-project` and `check-guides`, need only `uv`.
+
+### 2.2. First use
+
+Create a project for the DE0-CV board:
 
 ```bash
 git clone https://github.com/insper-riscv/Tools.git
@@ -79,6 +93,10 @@ cd ../demo
 ./rt project doctor   # checks files, Quartus and JTAG cable
 ./rt project build    # compiles the Quartus project, without programming
 ```
+
+`project doctor` prints one line per check, starting with `ok`, `FAILED` or `warning`. It exits with status 1 if a required file or tool is missing, and only warns when there is no JTAG cable. If something fails, see [troubleshooting](docs/en/troubleshooting.md).
+
+To install `riscv-tools` without cloning the repository, see the [installation](docs/en/installation.md).
 
 To test `riscv-tools` itself, in the `Tools` folder:
 

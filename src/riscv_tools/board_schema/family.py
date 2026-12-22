@@ -15,6 +15,7 @@ from riscv_tools.board_schema.model import (
     FamilyNames,
     PllSpec,
 )
+from riscv_tools.quartus_values import QuartusValueError, clock_node_pattern
 
 LOGIC_UNITS = ("alm", "le")
 PLL_IPS = ("altera_pll", "altpll")
@@ -43,6 +44,12 @@ def _pll(parent: Section) -> PllSpec | None:
     pattern = pll.text("clock_node_pattern")
     outputs = pll.integer("outputs_max", minimum=1)
     pll.done()
+    if pattern is not None:
+        try:
+            clock_node_pattern(pattern, "clock_node_pattern")
+        except QuartusValueError as error:
+            pll.fail("clock_node_pattern", str(error))
+            return None
     numbers = [v for v in vco if isinstance(v, int | float)]
     if len(vco) != VCO_BOUNDS or len(numbers) != VCO_BOUNDS:
         pll.fail("vco_mhz", "must be [min, max]")

@@ -58,7 +58,7 @@ A tabela de uma família é o ajuste de um dispositivo e de um topo. `calibrate 
 | `verify_table(plano, tabela, registros, âncora)` | compara a tabela com os registros de outro dispositivo |
 | `fit_ratio_check(plano, registros)` | razão ajuste sobre síntese medida nos registros com `fit_result` |
 
-Os dados do plano têm grupos. O `ProfileDef` guarda `id`, `group`, `profile`, `extras` e `generics`, e os grupos `caches` (`CacheSizes`, com `icache_kbit` e `dcache_kbit`) e `role` (`Role`, com `holdout` e `outside`). O `ProfileList` guarda `family`, `unit`, `seed` e `profiles`, e os grupos `project` (`ProjectFiles`, com `platform`, `synth`, `qsf`, `board` e `targets`) e `model` (`ModelTerms`, com `bits_per_block`, `reference_kbit`, `fixed` e `known_fit`). As `Settings` guardam os quatro caminhos e os grupos `tools` (`Tools`, com `riscv_tools` e `quartus_sh`) e `run` (`RunOptions`, com `keep`, `log` e `stop_after`).
+Os dados do plano têm grupos. Cada perfil guarda `id`, `group`, `profile`, `extras` e `generics`, mais os grupos `caches` (`icache_kbit` e `dcache_kbit`) e `role` (`holdout` e `outside`). A lista de perfis guarda `family`, `unit`, `seed` e os perfis, mais os grupos `project` (`platform`, `synth`, `qsf`, `board` e `targets`) e `model` (`bits_per_block`, `reference_kbit`, `fixed` e `known_fit`). As configurações guardam os quatro caminhos e os grupos `tools` (`riscv_tools` e `quartus_sh`) e `run` (`keep`, `log` e `stop_after`).
 
 ## 6. Comando
 

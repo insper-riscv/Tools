@@ -32,13 +32,13 @@ def _recorder(seen: dict[str, str]) -> Callable[..., Any]:
 def _secret(monkeypatch: pytest.MonkeyPatch) -> None:
     """Põe um segredo e uma variável inofensiva no ambiente."""
     monkeypatch.setenv(LEAKABLE, "do-not-leak")
-    monkeypatch.setenv("KEPT_VARIABLE", "kept")
+    monkeypatch.setenv("LC_KEPT_VARIABLE", "kept")
 
 
 def _check_clean(env: dict[str, str]) -> None:
     """Confere que o segredo saiu e que o resto permanece."""
     check_not_in(LEAKABLE, env)
-    check_equal(env.get("KEPT_VARIABLE"), "kept")
+    check_equal(env.get("LC_KEPT_VARIABLE"), "kept")
 
 
 def test_the_tcl_scripts_get_no_secret(
@@ -94,4 +94,4 @@ def test_the_tools_of_the_guides_get_no_secret(
     guides.check_guides(root, ["bash"])
     text = seen.read_text()
     check_not_in("do-not-leak", text)
-    check_in("KEPT_VARIABLE=kept", text)
+    check_in("LC_KEPT_VARIABLE=kept", text)

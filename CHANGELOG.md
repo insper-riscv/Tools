@@ -1,0 +1,57 @@
+# Registro de Mudanças
+
+Todas as mudanças relevantes de cada versão do `riscv-tools`. O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
+
+## 1. Não lançado
+
+Mudanças já integradas à `main` que ainda não têm versão publicada entram aqui, no pull request que as faz.
+
+## 2. 2.12.9 (2026-12-21)
+
+A versão reúne as mudanças das versões de trabalho 2.12.3 a 2.12.8, feitas em pull requests separados e trazidas por um pull request único.
+
+### 2.1. Adicionado
+
+- `SECURITY.md`, `CODEOWNERS`, `CHANGELOG.md` e a página de publicação de versão.
+- `version` e `date-released` no `CITATION.cff`.
+- Referência de opções por comando gerada do leitor de argumentos, com teste de conferência; páginas de instalação, arquitetura e solução de problemas.
+- Cobertura de linha e de ramo medida, com mínimo de 90%, e `RISCV_TOOLS_REQUIRE_TOOLS`, que transforma o pulo por ferramenta ausente em falha.
+- `config_section`, que nomeia a seção e a chave ausentes do `config.yaml`.
+
+### 2.2. Alterado
+
+- O `RVI20U32` exige só a base RV32I, como a especificação de perfis.
+- O programa de terceiros só roda de pasta confiável (`RISCV_TOOLS_TRUSTED_DIRS` acrescenta pastas, por exemplo para um Quartus fora das pastas padrão) e os subprocessos recebem só o ambiente da toolchain, por lista de permissão.
+- Os `check_*` dos testes mostram sempre os dois valores comparados.
+- Documentação corrigida e sem nomes internos; comandos de ferramentas divididos e parâmetros mortos removidos.
+
+### 2.3. Corrigido
+
+- O padrão do nó de relógio do `.sdc` recusa metacaracteres de Tcl.
+- A docstring do `ipxact extract` diz os dois status de saída.
+
+## 3. 2.12.2 (2026-12-20)
+
+### 3.1. Corrigido
+
+- O `check_config` recusa a pilha de retorno do trace sem modo e a janela de tag fora da faixa.
+
+## 4. 2.12.1 (2026-12-20)
+
+### 4.1. Corrigido
+
+- Achados da auditoria da 2.12.0 e das suspeitas de bug do #288.
+- O tamanho do setor aparece no erro da memória de instruções do `new-project`.
+
+### 4.2. Alterado
+
+- Docstrings e comentários do pacote e dos testes em português, com linhas de até 72 colunas.
+- Documentação corrigida onde descrevia o código de forma errada (compilação, simulação, placa, verificação, plataforma e geradores).
+
+## 5. 2.12.0 (2026-12-20)
+
+As mudanças desta versão estão nas [notas do release](https://github.com/insper-riscv/Tools/releases/tag/v2.12.0). As versões anteriores têm as notas em [Releases](https://github.com/insper-riscv/Tools/releases).
+
+---
+
+Copyright 2026 Insper. Licenciado sob a [Apache License, Version 2.0](LICENSE).

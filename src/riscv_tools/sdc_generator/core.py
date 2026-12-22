@@ -10,6 +10,7 @@ from riscv_tools.board_clocks import PLL_INSTANCE, ClockPlan
 from riscv_tools.board_clocks.eth import ETH_TX, ETH_TX_DLY
 from riscv_tools.board_ports import Port, memory_clock_port
 from riscv_tools.chip_package import IoDelays
+from riscv_tools.quartus_values import QuartusValueError, clock_node_pattern
 from riscv_tools.sdc_generator.adc import adc_section
 from riscv_tools.sdc_generator.debug import debug_clock, debug_section
 from riscv_tools.sdc_generator.eth import eth_section
@@ -61,12 +62,17 @@ def _node(pattern: str | None, index: int) -> str:
     Raises
     ------
     SdcError
-        Se a família não tem o padrão.
+        Se a família não tem o padrão ou ele tem um caractere que o Tcl
+        interpretaria.
     """
     if not pattern:
         raise SdcError(
             "family pll.clock_node_pattern is missing (measurement M.0.2)"
         )
+    try:
+        clock_node_pattern(pattern, "family pll.clock_node_pattern")
+    except QuartusValueError as error:
+        raise SdcError(str(error)) from error
     return pattern.replace("<instance>", PLL_INSTANCE).replace(
         "[N]", f"[{index}]"
     )

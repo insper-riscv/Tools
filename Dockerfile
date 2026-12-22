@@ -19,7 +19,10 @@ RUN apt-get update \
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_PYTHON_INSTALL_DIR=/opt/python \
     UV_LINK_MODE=copy \
-    RUFF_NO_CACHE=true
+    RUFF_NO_CACHE=true \
+    COVERAGE_FILE=/tmp/.coverage \
+    PYTEST_ADDOPTS="--cov --cov-report=term:skip-covered" \
+    RISCV_TOOLS_REQUIRE_TOOLS=1
 
 # A imagem já traz as dependências e o node do pyright; uma execução só
 # instala o próprio projeto.
