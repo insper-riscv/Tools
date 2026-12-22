@@ -90,9 +90,28 @@ def declarations(
     return "\n".join(lines)
 
 
-def _isa_order(extension: Extension) -> tuple[bool, str]:
-    """Põe as extensões `Z` em ordem alfabética antes das `S`."""
-    return extension.name.startswith("S"), extension.name.lower()
+_CATEGORIES = "IMAFDQLCBKJTPVH"
+_LEVELS = ("ss", "sv", "sh", "sm", "sd")
+
+
+def _isa_order(extension: Extension) -> tuple[int, int, int, str]:
+    """Ordena as extensões nomeadas como a especificação.
+
+    As `Z` vêm primeiro, por categoria (a letra depois do `Z`, na
+    ordem `IMAFDQLCBKJTPVH`) e depois em ordem alfabética; as `S` vêm
+    depois, por nível de privilégio (supervisor, hipervisor, máquina
+    e depuração).
+    """
+    name = extension.name.lower()
+    if name.startswith("z"):
+        return 0, _CATEGORIES.find(name[1].upper()), 0, name
+    level = _LEVELS.index(name[:2]) if name[:2] in _LEVELS else len(_LEVELS)
+    return 1, level, 0, name
+
+
+def _letter_order(extension: Extension) -> int:
+    """Posição da letra da extensão na ordem canônica das letras."""
+    return _CATEGORIES.find(extension.letter.upper())
 
 
 def isa_string_lines(table: Table, spell: Spell) -> str:
@@ -113,8 +132,7 @@ def isa_string_lines(table: Table, spell: Spell) -> str:
     named = [e for e in table.extensions if e.isa]
     lines = [
         f'        add_if({e.derived or spell(e)}, "{e.letter}");'
-        for e in named
-        if e.letter
+        for e in sorted((e for e in named if e.letter), key=_letter_order)
     ]
     for row in sorted((e for e in named if not e.letter), key=_isa_order):
         condition = spell(row)
